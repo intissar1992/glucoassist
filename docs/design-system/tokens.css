@@ -1,0 +1,41 @@
+﻿/* Design Tokens — GlucoAssist (WCAG 2.2 AA) */
+:root {
+  /* Couleurs principales & surfaces */
+  --color-bg: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-surface-dark: #0F172A;
+  --color-primary: #0F766E;
+  --color-primary-hover: #115E59;
+  --color-accent: #F59E0B;
+  --color-accent-text: #0F172A;
+
+  /* Textes & bordures */
+  --color-text: #0F172A;
+  --color-text-muted: #475569;
+  --color-border: #CBD5E1;
+  --color-border-subtle: #E2E8F0;
+
+  /* États métier */
+  --color-success: #047857;
+  --color-warning: #B45309;
+  --color-danger: #B91C1C;
+
+  /* Typographie */
+  --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+
+  /* Rayons & Espacements */
+  --radius-sm: 8px;
+  --radius-input: 12px;
+  --radius-card: 16px;
+  --radius-pill: 9999px;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+}

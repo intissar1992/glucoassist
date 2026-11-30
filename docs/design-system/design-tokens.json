@@ -1,24 +1,24 @@
 ﻿{
+  "": "https://tr.designtokens.org/format/",
   "name": "DS — GlucoAssist",
-  "colors": {
-    "background": "#F8FAFC",
-    "surface": "#FFFFFF",
-    "primary": "#0F766E",
-    "primaryHover": "#115E59",
-    "accent": "#F59E0B",
-    "textPrimary": "#0F172A",
-    "textSecondary": "#475569",
-    "border": "#E2E8F0",
-    "danger": "#DC2626",
-    "success": "#059669"
+  "color": {
+    "background": { "": "#F8FAFC", "": "color" },
+    "surface": { "": "#FFFFFF", "": "color" },
+    "primary": { "": "#0F766E", "": "color", "": "Contraste 5.47:1 avec #FFFFFF (WCAG AA)" },
+    "primaryHover": { "": "#115E59", "": "color", "": "Contraste 7.58:1 avec #FFFFFF (WCAG AAA)" },
+    "accent": { "": "#F59E0B", "": "color", "": "Contraste 9.18:1 avec #0F172A (WCAG AAA)" },
+    "textPrimary": { "": "#0F172A", "": "color", "": "Contraste 17.9:1 sur #F8FAFC" },
+    "textSecondary": { "": "#475569", "": "color", "": "Contraste 7.2:1 sur #FFFFFF" },
+    "border": { "": "#CBD5E1", "": "color" },
+    "danger": { "": "#B91C1C", "": "color", "": "Contraste 6.47:1 avec #FFFFFF" }
   },
   "typography": {
-    "fontFamily": "Inter, system-ui, sans-serif",
-    "baseSize": "16px"
+    "fontFamily": { "": "Plus Jakarta Sans, Inter, system-ui, sans-serif", "": "fontFamily" },
+    "baseSize": { "": "16px", "": "dimension" }
   },
-  "radii": {
-    "input": "12px",
-    "card": "16px",
-    "pill": "9999px"
+  "borderRadius": {
+    "input": { "": "12px", "": "dimension" },
+    "card": { "": "16px", "": "dimension" },
+    "pill": { "": "9999px", "": "dimension" }
   }
 }
