@@ -1,0 +1,24 @@
+﻿{
+  "name": "DS — GlucoAssist",
+  "colors": {
+    "background": "#F8FAFC",
+    "surface": "#FFFFFF",
+    "primary": "#0F766E",
+    "primaryHover": "#115E59",
+    "accent": "#F59E0B",
+    "textPrimary": "#0F172A",
+    "textSecondary": "#475569",
+    "border": "#E2E8F0",
+    "danger": "#DC2626",
+    "success": "#059669"
+  },
+  "typography": {
+    "fontFamily": "Inter, system-ui, sans-serif",
+    "baseSize": "16px"
+  },
+  "radii": {
+    "input": "12px",
+    "card": "16px",
+    "pill": "9999px"
+  }
+}
