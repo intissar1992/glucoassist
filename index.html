@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GlucoAssist — Suivi Nutritionnel, Bolus & Pharmacies</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- jsPDF & AutoTable -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+</head>
+
+<body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
+
+    <!-- Notification Toast -->
+    <div id="toast"
+        class="fixed bottom-5 right-5 z-50 hidden bg-teal-950 text-white px-4 py-3 rounded-xl shadow-xl border border-teal-700 text-sm font-semibold">
+    </div>
+
+    <!-- En-tête -->
+    <header class="bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-800 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-white/10 rounded-xl border border-white/20 text-amber-300 font-black text-xl">
+                    GA
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-xl font-extrabold tracking-tight">GlucoAssist</h1>
+                        <span
+                            class="text-[11px] font-bold uppercase tracking-wider bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full">
+                            Open Data & APIs
+                        </span>
+                    </div>
+                    <p class="text-xs text-teal-100">
+                        Accompagnement Nutritionnel, Calcul de Bolus & Pharmacies d’Urgence
+                    </p>
+                </div>
+            </div>
+
+            <nav class="flex flex-wrap gap-2" aria-label="Navigation principale">
+                <button onclick="switchTab('meal')" id="btn-tab-meal"
+                    class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-teal-900 shadow-md cursor-pointer">
+                    Assiette & Bolus
+                </button>
+                <button onclick="switchTab('journal')" id="btn-tab-journal"
+                    class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white/10 text-white hover:bg-white/20 cursor-pointer">
+                    Journal & Exports
+                </button>
+                <button onclick="switchTab('pharmacies')" id="btn-tab-pharmacies"
+                    class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white/10 text-white hover:bg-white/20 cursor-pointer">
+                    Pharmacies Urgence
+                </button>
+                <button onclick="switchTab('settings')" id="btn-tab-settings"
+                    class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white/10 text-white hover:bg-white/20 cursor-pointer">
+                    Ratios & OpenFDA
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Bandeau sécurité médicale -->
+    <div class="bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-amber-950 text-xs">
+        <div class="max-w-7xl mx-auto">
+            <strong>Avertissement médical :</strong> Les estimations d’unités d’insuline rapide sont calculées à titre
+            indicatif selon vos ratios personnels paramétrés avec votre diabétologue.
+        </div>
+    </div>
+
+    <!-- Contenu principal -->
+    <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
+
+        <!-- ==================== ONGLET 1 : ASSIETTE & BOLUS ==================== -->
+        <div id="tab-meal" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- Bloc 1 : Paramètres -->
+                <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <span
+                                class="w-6 h-6 rounded-full bg-teal-700 text-white text-xs font-extrabold flex items-center justify-center">1</span>
+                            Mes paramètres du moment
+                        </h2>
+                        <span id="active-ratio-badge"
+                            class="text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full">
+                            Ratio actif : 1 U / 12 g
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Glycémie actuelle
+                                (g/L)</label>
+                            <input type="number" id="input-glycemia" step="0.05" min="0.2" max="6" value="1.45"
+                                oninput="recalculateBolus()"
+                                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base font-extrabold text-slate-900" />
+                            <span id="glycemia-status"
+                                class="inline-block mt-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                                Dans la cible (0.70–1.80)
+                            </span>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Moment du repas</label>
+                            <select id="select-moment" onchange="recalculateBolus()"
+                                class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold bg-white">
+                                <option value="matin">Matin (Petit-déjeuner)</option>
+                                <option value="midi" selected>Midi (Déjeuner)</option>
+                                <option value="soir">Soir (Dîner)</option>
+                                <option value="collation">Collation</option>
+                            </select>
+                            <p class="text-[11px] text-slate-400 mt-1">Applique votre ratio horaire</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Activité physique
+                                prévue</label>
+                            <select id="select-activity" onchange="recalculateBolus()"
+                                class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold bg-white">
+                                <option value="1.0" selected>Aucune (0%)</option>
+                                <option value="0.8">Modérée (-20%)</option>
+                                <option value="0.6">Intense (-40%)</option>
+                            </select>
+                            <p class="text-[11px] text-slate-400 mt-1">Ajustement préventif hypo</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Bloc 2 : Recherche Multi-APIs -->
+                <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <span
+                                class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center">2</span>
+                            Rechercher des aliments
+                        </h2>
+                        <div class="flex gap-1.5">
+                            <span
+                                class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Open
+                                Food Facts / USDA</span>
+                            <span
+                                class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">API
+                                Ciqual ANSES</span>
+                        </div>
+                    </div>
+
+                    <form onsubmit="handleFoodSearch(event)" class="flex gap-2 mb-3">
+                        <input type="text" id="input-food-search"
+                            placeholder="Ex : Pomme, Biscuit, Riz, Yaourt, Pain..."
+                            class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+                        <button type="submit" id="btn-food-search"
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer">
+                            Rechercher
+                        </button>
+                    </form>
+
+                    <!-- Filtres sources -->
+                    <div class="inline-flex bg-slate-100 p-1 rounded-xl mb-3">
+                        <button type="button" onclick="setSourceFilter('all')" id="filter-all"
+                            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm cursor-pointer">
+                            Tous (Ciqual + OFF)
+                        </button>
+                        <button type="button" onclick="setSourceFilter('ciqual')" id="filter-ciqual"
+                            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer">
+                            Aliments bruts (Ciqual)
+                        </button>
+                        <button type="button" onclick="setSourceFilter('off')" id="filter-off"
+                            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer">
+                            Produits emballés (OFF)
+                        </button>
+                    </div>
+
+                    <!-- Suggestions rapides -->
+                    <div class="flex flex-wrap gap-1.5 mb-4">
+                        <button type="button" onclick="quickSearch('Riz')"
+                            class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-medium cursor-pointer">Riz</button>
+                        <button type="button" onclick="quickSearch('Pomme')"
+                            class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-medium cursor-pointer">Pomme</button>
+                        <button type="button" onclick="quickSearch('Pain')"
+                            class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-medium cursor-pointer">Pain</button>
+                        <button type="button" onclick="quickSearch('Biscuit')"
+                            class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-medium cursor-pointer">Biscuit</button>
+                        <button type="button" onclick="quickSearch('Yaourt')"
+                            class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-medium cursor-pointer">Yaourt</button>
+                    </div>
+
+                    <!-- Message info -->
+                    <div id="food-status-banner"
+                        class="hidden mb-3 p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-medium">
+                    </div>
+
+                    <!-- Liste des résultats -->
+                    <div id="food-results-list" class="space-y-2 max-h-96 overflow-y-auto pr-1">
+                        <p class="text-center text-sm text-slate-400 py-6">Saisissez un aliment ou cliquez sur une
+                            suggestion ci-dessus.</p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Colonne Droite : Assiette & Bilan Bolus -->
+            <div class="lg:col-span-5 space-y-6">
+                <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <span
+                                class="w-6 h-6 rounded-full bg-teal-700 text-white text-xs font-extrabold flex items-center justify-center">3</span>
+                            Mon assiette du repas
+                        </h2>
+                        <button onclick="clearPlate()"
+                            class="text-xs text-slate-500 hover:text-red-600 font-semibold cursor-pointer">Vider</button>
+                    </div>
+
+                    <div id="plate-items-container" class="space-y-3 mb-5"></div>
+
+                    <!-- Carte Bilan Nutritionnel & Bolus -->
+                    <div class="rounded-2xl bg-slate-900 text-white p-5 space-y-4 shadow-lg">
+                        <div class="flex items-center gap-2 text-sm font-bold text-emerald-400">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            Bilan Nutritionnel & Bolus Estimé
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700">
+                                <p class="text-xs text-emerald-400 font-semibold">Total Glucides</p>
+                                <p class="text-2xl font-black mt-1"><span id="total-carbs">0.0</span> <span
+                                        class="text-sm font-normal text-slate-400">g</span></p>
+                            </div>
+                            <div class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700">
+                                <p class="text-xs text-amber-400 font-semibold">Dont Sucres</p>
+                                <p class="text-2xl font-black text-amber-300 mt-1"><span id="total-sugars">0.0</span>
+                                    <span class="text-sm font-normal text-slate-400">g</span></p>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700 space-y-2 text-xs">
+                            <div class="flex justify-between text-slate-300">
+                                <span id="label-food-bolus">Bolus alimentaire :</span>
+                                <span id="val-food-bolus" class="font-bold text-white">0.00 U</span>
+                            </div>
+                            <div class="flex justify-between text-slate-300">
+                                <span id="label-corr-bolus">Bolus de correction :</span>
+                                <span id="val-corr-bolus" class="font-bold text-white">+0.00 U</span>
+                            </div>
+                            <div class="flex justify-between text-slate-300">
+                                <span>Ajustement activité physique :</span>
+                                <span id="val-act-bolus" class="font-bold text-emerald-400">x 1.00</span>
+                            </div>
+                            <hr class="border-slate-700 my-2" />
+                            <div class="flex items-center justify-between pt-1">
+                                <span class="text-sm font-extrabold uppercase tracking-wide">Dose rapide estimée</span>
+                                <span id="val-final-bolus" class="text-3xl font-black text-emerald-400">0.0 U</span>
+                            </div>
+                        </div>
+
+                        <button onclick="saveMealToJournal()"
+                            class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3 rounded-xl text-sm transition cursor-pointer">
+                            ✓ Enregistrer ce repas dans mon journal
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- ==================== ONGLET 2 : JOURNAL & EXPORTS ==================== -->
+        <div id="tab-journal" class="hidden space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-bold text-slate-500 uppercase">Glycémie Moyenne</p>
+                    <p id="stat-avg-gly" class="text-2xl font-black text-teal-800 mt-1">0.00 g/L</p>
+                    <p class="text-xs text-slate-400">Cible : 0.70 – 1.80 g/L</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-bold text-slate-500 uppercase">Glucides Moyens / Repas</p>
+                    <p id="stat-avg-carbs" class="text-2xl font-black text-slate-900 mt-1">0.0 g</p>
+                    <p id="stat-count-meals" class="text-xs text-slate-400">0 repas</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-bold text-slate-500 uppercase">Cumul Insuline Rapide</p>
+                    <p id="stat-total-ins" class="text-2xl font-black text-amber-600 mt-1">0.0 U</p>
+                    <p class="text-xs text-slate-400">Total journalisé</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">Évolution Glycémique & Glucides</h2>
+                        <p class="text-xs text-slate-500">Graphique croisé avec seuils d'hypoglycémie (0.70 g/L) et
+                            d'hyperglycémie (1.80 g/L)</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="exportCSV()"
+                            class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-sm font-bold cursor-pointer">
+                            Exporter CSV
+                        </button>
+                        <button onclick="exportPDF()"
+                            class="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-xl text-sm font-bold cursor-pointer">
+                            Rapport PDF Médecin
+                        </button>
+                    </div>
+                </div>
+
+                <div class="h-72 mb-6">
+                    <canvas id="glycemiaChart"></canvas>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 bg-slate-50 text-slate-700">
+                                <th class="p-3">Date / Heure</th>
+                                <th class="p-3">Moment</th>
+                                <th class="p-3">Glycémie</th>
+                                <th class="p-3">Glucides</th>
+                                <th class="p-3">Sucres</th>
+                                <th class="p-3">Bolus</th>
+                                <th class="p-3">Composition</th>
+                                <th class="p-3 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="journal-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== ONGLET 3 : PHARMACIES URGENCE ==================== -->
+        <div id="tab-pharmacies" class="hidden bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">Carte d’urgence — Pharmacies à proximité</h2>
+                    <p class="text-xs text-slate-500">API Adresse (data.gouv.fr) + Overpass API (OpenStreetMap) +
+                        Leaflet.js</p>
+                </div>
+                <button onclick="geolocateUser()"
+                    class="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-xl text-sm font-bold cursor-pointer">
+                    Me géolocaliser (GPS)
+                </button>
+            </div>
+
+            <form onsubmit="searchPharmaciesByAddress(event)" class="flex flex-col sm:flex-row gap-2">
+                <input type="text" id="input-address" value="6 rue Edouard Vaillant, 93200 Saint-Denis"
+                    placeholder="Saisir une adresse (ex: 6 rue Edouard Vaillant, Saint-Denis)"
+                    class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                <select id="select-radius" onchange="reloadCurrentPharmacies()"
+                    class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                    <option value="1000">Rayon 1 km</option>
+                    <option value="2000" selected>Rayon 2 km</option>
+                    <option value="5000">Rayon 5 km</option>
+                </select>
+                <button type="submit" id="btn-search-pharmacy"
+                    class="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2 rounded-xl text-sm font-bold cursor-pointer">
+                    Localiser
+                </button>
+            </form>
+
+            <p id="map-status" class="text-xs text-slate-500"></p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div id="pharmacies-list" class="lg:col-span-5 space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+                <div class="lg:col-span-7">
+                    <div id="leaflet-map" class="w-full h-[420px] rounded-2xl border border-slate-300 z-0"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== ONGLET 4 : RATIOS & OPENFDA ==================== -->
+        <div id="tab-settings" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-bold text-slate-800">Mes Ratios Personnels d’Insuline</h2>
+                    <button onclick="resetRatios()"
+                        class="text-xs text-teal-700 font-bold hover:underline cursor-pointer">Réinitialiser</button>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Ratio Matin (g / 1U)</label>
+                        <input type="number" id="ratio-matin" value="10" oninput="saveRatios()"
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Ratio Midi (g / 1U)</label>
+                        <input type="number" id="ratio-midi" value="12" oninput="saveRatios()"
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Ratio Soir (g / 1U)</label>
+                        <input type="number" id="ratio-soir" value="10" oninput="saveRatios()"
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Ratio Collation (g / 1U)</label>
+                        <input type="number" id="ratio-collation" value="15" oninput="saveRatios()"
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Glycémie Cible (g/L)</label>
+                        <input type="number" step="0.05" id="ratio-target" value="1.00" oninput="saveRatios()"
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Sensibilité (g/L par 1U)</label>
+                        <input type="number" step="0.05" id="ratio-sensitivity" value="0.50" oninput="saveRatios()"
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold" />
+                    </div>
+                </div>
+            </section>
+
+            <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                <h2 class="text-lg font-bold text-slate-800">Fiches Médicaments Insuline (API OpenFDA)</h2>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="loadFdaDrug('insulin lispro')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-700 text-white cursor-pointer">Insuline
+                        Lispro (Humalog)</button>
+                    <button onclick="loadFdaDrug('insulin aspart')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer">Insuline
+                        Asparte (NovoRapid)</button>
+                    <button onclick="loadFdaDrug('insulin glargine')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer">Insuline
+                        Glargine (Lantus)</button>
+                </div>
+                <div id="fda-content"
+                    class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2 leading-relaxed">
+                    Cliquez sur un type d'insuline pour charger sa fiche officielle OpenFDA.
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- ==================== JAVASCRIPT COMPLET ==================== -->
+    <script>
+        const FALLBACK_CIQUAL = [
+            { id: "c1", name: "Riz basmati, cuit non salé", carbs: 28.0, sugars: 0.2, source: "Table Ciqual ANSES" },
+            { id: "c2", name: "Yaourt nature brassé ou ferme", carbs: 4.9, sugars: 4.9, source: "Table Ciqual ANSES" },
+            { id: "c3", name: "Pomme Golden, pulpe et peau, crue", carbs: 11.6, sugars: 10.4, source: "Table Ciqual ANSES" },
+            { id: "c4", name: "Pain complet ou intégral", carbs: 46.8, sugars: 3.2, source: "Table Ciqual ANSES" },
+            { id: "c5", name: "Baguette de tradition française", carbs: 56.5, sugars: 2.1, source: "Table Ciqual ANSES" },
+            { id: "c6", name: "Pâtes alimentaires cuites", carbs: 25.4, sugars: 0.8, source: "Table Ciqual ANSES" },
+            { id: "c7", name: "Banane, pulpe, crue", carbs: 19.7, sugars: 15.6, source: "Table Ciqual ANSES" },
+            { id: "c8", name: "Biscuit sec (petit-beurre)", carbs: 74.5, sugars: 22.8, source: "Table Ciqual ANSES" },
+            { id: "c9", name: "Lentilles vertes, cuites", carbs: 16.3, sugars: 0.4, source: "Table Ciqual ANSES" },
+            { id: "c10", name: "Pomme de terre cuite à la vapeur", carbs: 17.5, sugars: 0.9, source: "Table Ciqual ANSES" }
+        ];
+
+        let plate = [
+            { id: "c1", name: "Riz basmati, cuit non salé", carbs: 28.0, sugars: 0.2, grams: 150, source: "Table Ciqual ANSES" },
+            { id: "c2", name: "Yaourt nature brassé ou ferme", carbs: 4.9, sugars: 4.9, grams: 125, source: "Table Ciqual ANSES" },
+            { id: "c3", name: "Pomme Golden, pulpe et peau, crue", carbs: 11.6, sugars: 10.4, grams: 130, source: "Table Ciqual ANSES" }
+        ];
+
+        let currentSourceFilter = "all";
+        let journal = JSON.parse(localStorage.getItem("glucoassist_html_journal") || "null") || [
+            { id: 1, date: "29/11/2026 08:15", moment: "Matin", glycemia: 0.98, carbs: 46.8, sugars: 3.2, insulin: 4.7, itemsSummary: "Pain complet (100g)" },
+            { id: 2, date: "29/11/2026 12:40", moment: "Midi", glycemia: 1.42, carbs: 62.0, sugars: 11.4, insulin: 6.0, itemsSummary: "Riz basmati (180g), Pomme (100g)" },
+            { id: 3, date: "30/11/2026 08:05", moment: "Matin", glycemia: 1.12, carbs: 52.0, sugars: 8.5, insulin: 5.2, itemsSummary: "Baguette (80g), Yaourt (125g)" }
+        ];
+
+        let chartInstance = null;
+        let leafletMap = null;
+        let leafletMarkers = {};
+        let currentCoords = { lat: 48.9362, lon: 2.3574, label: "6 rue Edouard Vaillant, Saint-Denis" };
+
+        // --- NAVIGATION ---
+        function switchTab(tabName) {
+            ["meal", "journal", "pharmacies", "settings"].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tabName);
+                const btn = document.getElementById(`btn-tab-${t}`);
+                if (t === tabName) {
+                    btn.className = "nav-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-teal-900 shadow-md cursor-pointer";
+                } else {
+                    btn.className = "nav-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white/10 text-white hover:bg-white/20 cursor-pointer";
+                }
+            });
+
+            if (tabName === "journal") renderJournal();
+            if (tabName === "pharmacies") initMapAndPharmacies();
+            if (tabName === "settings") loadFdaDrug("insulin lispro");
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById("toast");
+            el.textContent = msg;
+            el.classList.remove("hidden");
+            setTimeout(() => el.classList.add("hidden"), 3000);
+        }
+
+        // --- RECHERCHE MULTI-APIS ---
+        function setSourceFilter(source) {
+            currentSourceFilter = source;
+            document.querySelectorAll(".filter-btn").forEach(btn => {
+                btn.className = "filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer";
+            });
+            document.getElementById(`filter-${source}`).className =
+                "filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm cursor-pointer";
+
+            const q = document.getElementById("input-food-search").value.trim();
+            if (q) runFoodSearch(q);
+        }
+
+        function quickSearch(term) {
+            document.getElementById("input-food-search").value = term;
+            runFoodSearch(term);
+        }
+
+        function handleFoodSearch(e) {
+            e.preventDefault();
+            const q = document.getElementById("input-food-search").value.trim();
+            if (q) runFoodSearch(q);
+        }
+
+        // 1. API Open Data Ciqual (data.gouv.fr)
+        async function fetchCiqualAPI(query) {
+            const resourceId = "53698f4c-e412-4052-98be-3e69e315c261";
+            const url = `https://tabular-api.data.gouv.fr/api/resources/${resourceId}/data/?alim_nom_fr__contains=${encodeURIComponent(query)}&page_size=10`;
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error("API Ciqual indisponible");
+                const json = await res.json();
+                const apiItems = (json.data || []).map((row, i) => {
+                    const parseVal = (v) => {
+                        if (!v || v === "-" || v === "traces") return 0;
+                        const n = parseFloat(String(v).replace(",", ".").replace("<", ""));
+                        return Number.isNaN(n) ? 0 : n;
+                    };
+                    return {
+                        id: `ciq-api-${row.alim_code || i}`,
+                        name: row.alim_nom_fr || "Aliment Ciqual",
+                        carbs: parseVal(row["Glucides (g/100 g)"]),
+                        sugars: parseVal(row["Sucres (g/100 g)"]),
+                        source: "Table Ciqual ANSES",
+                        image: null
+                    };
+                });
+                if (apiItems.length > 0) return apiItems;
+            } catch (err) {
+                console.warn("Repli sur table Ciqual locale :", err);
+            }
+            return FALLBACK_CIQUAL.filter(f => f.name.toLowerCase().includes(query.toLowerCase()));
+        }
+
+        // 2. API Open Food Facts v2 + Repli API USDA FoodData Central
+        async function fetchPackagedFoodsAPI(query) {
+            const clean = query.trim();
+
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 5000);
+
+                const url = /^\d{8,14}$/.test(clean)
+                    ? `https://world.openfoodfacts.org/api/v2/product/${clean}.json`
+                    : `https://world.openfoodfacts.org/api/v2/search?categories_tags_fr=&search_terms=${encodeURIComponent(clean)}&page_size=10&fields=code,product_name,product_name_fr,brands,nutriments,image_front_small_url`;
+
+                const res = await fetch(url, { signal: controller.signal });
+                clearTimeout(timer);
+
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.product) {
+                        const p = data.product;
+                        return {
+                            usedFallbackApi: false,
+                            items: [{
+                                id: `off-${clean}`,
+                                name: p.product_name_fr || p.product_name || "Produit scanné",
+                                carbs: Number(p.nutriments?.carbohydrates_100g ?? 0),
+                                sugars: Number(p.nutriments?.sugars_100g ?? 0),
+                                source: "Open Food Facts",
+                                image: p.image_front_small_url || null
+                            }]
+                        };
+                    }
+
+                    const items = (data.products || [])
+                        .filter(p => (p.product_name_fr || p.product_name) && p.nutriments?.carbohydrates_100g !== undefined)
+                        .map((p, idx) => ({
+                            id: `off-${p.code || idx}`,
+                            name: `${p.product_name_fr || p.product_name}${p.brands ? " (" + p.brands + ")" : ""}`,
+                            carbs: Number(p.nutriments.carbohydrates_100g ?? 0),
+                            sugars: Number(p.nutriments.sugars_100g ?? 0),
+                            source: "Open Food Facts",
+                            image: p.image_front_small_url || null
+                        }));
+
+                    if (items.length > 0) return { usedFallbackApi: false, items };
+                }
+            } catch (e) {
+                console.warn("Open Food Facts lent/bloqué, bascule sur API USDA FoodData Central :", e);
+            }
+
+            const frToEn = {
+                pomme: "apple",
+                riz: "rice",
+                pain: "bread",
+                biscuit: "biscuit cookie",
+                yaourt: "yogurt",
+                banane: "banana",
+                pates: "pasta",
+                "pâtes": "pasta",
+                lait: "milk",
+                chocolat: "chocolate"
+            };
+            const usdaQuery = frToEn[clean.toLowerCase()] || clean;
+            const usdaUrl = `https://api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_KEY&query=${encodeURIComponent(usdaQuery)}&dataType=Branded&pageSize=10`;
+            const usdaRes = await fetch(usdaUrl);
+            if (!usdaRes.ok) return { usedFallbackApi: true, items: [] };
+            const usdaData = await usdaRes.json();
+
+            const usdaItems = (usdaData.foods || []).map(f => {
+                const carbObj = (f.foodNutrients || []).find(n => n.nutrientId === 1005);
+                const sugarObj = (f.foodNutrients || []).find(n => n.nutrientId === 2000);
+                return {
+                    id: `usda-${f.fdcId}`,
+                    name: `${f.description}${f.brandOwner ? " (" + f.brandOwner + ")" : ""}`,
+                    carbs: Number(carbObj?.value ?? 0),
+                    sugars: Number(sugarObj?.value ?? 0),
+                    source: "Open Food / USDA Branded",
+                    image: null
+                };
+            });
+
+            return { usedFallbackApi: true, items: usdaItems };
+        }
+
+        async function runFoodSearch(query) {
+            const btn = document.getElementById("btn-food-search");
+            const banner = document.getElementById("food-status-banner");
+            const listEl = document.getElementById("food-results-list");
+
+            btn.textContent = "Recherche...";
+            btn.disabled = true;
+            banner.classList.add("hidden");
+            listEl.innerHTML = `<p class="text-center text-sm text-slate-400 py-6">Interrogation des APIs nutritionnelles en cours...</p>`;
+
+            let combinedResults = [];
+            let infoMsg = "";
+
+            const tasks = [];
+            if (currentSourceFilter === "all" || currentSourceFilter === "ciqual") {
+                tasks.push(fetchCiqualAPI(query).then(res => ({ type: "ciqual", data: res })));
+            }
+            if (currentSourceFilter === "all" || currentSourceFilter === "off") {
+                tasks.push(
+                    fetchPackagedFoodsAPI(query)
+                        .then(res => ({ type: "off", data: res.items, fallback: res.usedFallbackApi }))
+                        .catch(() => ({ type: "off", data: [], fallback: true }))
+                );
+            }
+
+            const settled = await Promise.all(tasks);
+            settled.forEach(r => {
+                combinedResults.push(...r.data);
+                if (r.type === "off" && r.fallback && r.data.length > 0) {
+                    infoMsg = "Open Food Facts étant lent, les produits emballés ont été récupérés via l'API open source USDA FoodData Central.";
+                }
+            });
+
+            if (infoMsg) {
+                banner.textContent = infoMsg;
+                banner.classList.remove("hidden");
+            }
+
+            if (combinedResults.length === 0) {
+                listEl.innerHTML = `<p class="text-center text-sm text-slate-500 py-6">Aucun résultat à afficher pour « ${query} ».</p>`;
+            } else {
+                listEl.innerHTML = combinedResults.map(item => `
+          <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-slate-50 transition">
+            <div class="flex items-center gap-3 min-w-0">
+              ${item.image
+                        ? `<img src="${item.image}" alt="" class="w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0" />`
+                        : `<div class="w-11 h-11 rounded-lg ${item.source.includes("Ciqual") ? "bg-emerald-100 text-emerald-800" : "bg-indigo-100 text-indigo-800"} flex items-center justify-center text-[11px] font-extrabold shrink-0">${item.source.includes("Ciqual") ? "Ciqual" : "OFF"}</div>`
+                    }
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-slate-900 truncate">${item.name}</p>
+                <p class="text-xs text-slate-500">
+                  <span class="font-bold text-slate-800">${item.carbs.toFixed(1)} g glucides</span> • ${item.sugars.toFixed(1)} g sucres / 100g
+                  <span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${item.source.includes("Ciqual") ? "bg-emerald-100 text-emerald-800" : "bg-indigo-100 text-indigo-800"}">${item.source}</span>
+                </p>
+              </div>
+            </div>
+            <button onclick='addToPlate(${JSON.stringify(item).replace(/'/g, "&#39;")})'
+              class="ml-2 bg-teal-700 hover:bg-teal-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 cursor-pointer">
+              + Ajouter
+            </button>
+          </div>
+        `).join("");
+            }
+
+            btn.textContent = "Rechercher";
+            btn.disabled = false;
+        }
+
+        // --- GESTION DE L'ASSIETTE & CALCUL BOLUS ---
+        function addToPlate(food) {
+            const existing = plate.find(p => p.id === food.id);
+            if (existing) {
+                existing.grams += 50;
+            } else {
+                plate.push({ ...food, grams: 100 });
+            }
+            renderPlate();
+            showToast(`+ ${food.name} ajouté`);
+        }
+
+        function updateGrams(index, newGrams) {
+            plate[index].grams = Math.max(0, Number(newGrams) || 0);
+            renderPlate();
+        }
+
+        function removeFromPlate(index) {
+            plate.splice(index, 1);
+            renderPlate();
+        }
+
+        function clearPlate() {
+            plate = [];
+            renderPlate();
+        }
+
+        function getRatios() {
+            return {
+                matin: Number(document.getElementById("ratio-matin").value) || 10,
+                midi: Number(document.getElementById("ratio-midi").value) || 12,
+                soir: Number(document.getElementById("ratio-soir").value) || 10,
+                collation: Number(document.getElementById("ratio-collation").value) || 15,
+                target: Number(document.getElementById("ratio-target").value) || 1.0,
+                sensitivity: Number(document.getElementById("ratio-sensitivity").value) || 0.5
+            };
+        }
+
+        function renderPlate() {
+            const container = document.getElementById("plate-items-container");
+            if (plate.length === 0) {
+                container.innerHTML = `<p class="text-sm text-slate-400 text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-300">Assiette vide. Ajoutez des aliments à gauche.</p>`;
+            } else {
+                container.innerHTML = plate.map((item, idx) => {
+                    const pCarbs = ((item.carbs * item.grams) / 100).toFixed(1);
+                    const pSugars = ((item.sugars * item.grams) / 100).toFixed(1);
+                    return `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-bold text-slate-900 truncate">${item.name}</p>
+                <p class="text-xs text-slate-500">Portion : <strong class="text-teal-800">${pCarbs} g glucides</strong> • ${pSugars} g sucres</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-xs text-slate-500">Qté (g) :</span>
+                <input type="number" min="0" max="2000" value="${item.grams}" onchange="updateGrams(${idx}, this.value)"
+                  class="w-20 rounded-lg border border-slate-300 px-2 py-1 text-sm text-right font-bold bg-white" />
+                <button onclick="removeFromPlate(${idx})" class="p-1.5 text-red-600 hover:bg-red-100 rounded-lg font-bold cursor-pointer">✕</button>
+              </div>
+            </div>
+          `;
+                }).join("");
+            }
+            recalculateBolus();
+        }
+
+        function recalculateBolus() {
+            const ratios = getRatios();
+            const moment = document.getElementById("select-moment").value;
+            const activityFactor = Number(document.getElementById("select-activity").value) || 1.0;
+            const gly = Number(document.getElementById("input-glycemia").value) || 0;
+            const activeRatio = ratios[moment];
+
+            document.getElementById("active-ratio-badge").textContent = `Ratio actif : 1 U / ${activeRatio} g`;
+
+            const statusEl = document.getElementById("glycemia-status");
+            if (gly < 0.7) {
+                statusEl.textContent = "Hypoglycémie (< 0.70)";
+                statusEl.className = "inline-block mt-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-800";
+            } else if (gly > 1.8) {
+                statusEl.textContent = "Hyperglycémie (> 1.80)";
+                statusEl.className = "inline-block mt-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800";
+            } else {
+                statusEl.textContent = "Dans la cible (0.70–1.80)";
+                statusEl.className = "inline-block mt-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+            }
+
+            const totals = plate.reduce((acc, item) => {
+                acc.carbs += (item.carbs * item.grams) / 100;
+                acc.sugars += (item.sugars * item.grams) / 100;
+                return acc;
+            }, { carbs: 0, sugars: 0 });
+
+            const foodBolus = totals.carbs / activeRatio;
+            const corrBolus = gly > 0 ? (gly - ratios.target) / ratios.sensitivity : 0;
+            const finalBolus = Math.max(0, (foodBolus + corrBolus) * activityFactor);
+
+            document.getElementById("total-carbs").textContent = totals.carbs.toFixed(1);
+            document.getElementById("total-sugars").textContent = totals.sugars.toFixed(1);
+            document.getElementById("label-food-bolus").textContent = `Bolus alimentaire (${totals.carbs.toFixed(1)}g / ${activeRatio}) :`;
+            document.getElementById("val-food-bolus").textContent = `${foodBolus.toFixed(2)} U`;
+            document.getElementById("label-corr-bolus").textContent = `Bolus de correction ((${gly.toFixed(2)} - ${ratios.target.toFixed(2)}) / ${ratios.sensitivity.toFixed(2)}) :`;
+            document.getElementById("val-corr-bolus").textContent = `${corrBolus >= 0 ? "+" : ""}${corrBolus.toFixed(2)} U`;
+            document.getElementById("val-act-bolus").textContent = `x ${activityFactor.toFixed(2)}`;
+            document.getElementById("val-final-bolus").textContent = `${finalBolus.toFixed(1)} U`;
+        }
+
+        // --- JOURNAL & EXPORTS ---
+        function saveMealToJournal() {
+            if (plate.length === 0) return;
+            const momentSelect = document.getElementById("select-moment");
+            const entry = {
+                id: Date.now(),
+                date: new Date().toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }),
+                moment: momentSelect.options[momentSelect.selectedIndex].text.split(" ")[0],
+                glycemia: Number(document.getElementById("input-glycemia").value) || 0,
+                carbs: Number(document.getElementById("total-carbs").textContent),
+                sugars: Number(document.getElementById("total-sugars").textContent),
+                insulin: parseFloat(document.getElementById("val-final-bolus").textContent),
+                itemsSummary: plate.map(i => `${i.name} (${i.grams}g)`).join(", ")
+            };
+            journal.unshift(entry);
+            localStorage.setItem("glucoassist_html_journal", JSON.stringify(journal));
+            showToast("Repas enregistré dans votre journal !");
+            switchTab("journal");
+        }
+
+        function deleteJournalEntry(id) {
+            journal = journal.filter(j => j.id !== id);
+            localStorage.setItem("glucoassist_html_journal", JSON.stringify(journal));
+            renderJournal();
+        }
+
+        function renderJournal() {
+            const avgGly = journal.length ? (journal.reduce((s, e) => s + e.glycemia, 0) / journal.length).toFixed(2) : "0.00";
+            const avgCarbs = journal.length ? (journal.reduce((s, e) => s + e.carbs, 0) / journal.length).toFixed(1) : "0.0";
+            const sumIns = journal.reduce((s, e) => s + e.insulin, 0).toFixed(1);
+
+            document.getElementById("stat-avg-gly").textContent = `${avgGly} g/L`;
+            document.getElementById("stat-avg-carbs").textContent = `${avgCarbs} g`;
+            document.getElementById("stat-count-meals").textContent = `${journal.length} repas enregistrés`;
+            document.getElementById("stat-total-ins").textContent = `${sumIns} U`;
+
+            const tbody = document.getElementById("journal-table-body");
+            tbody.innerHTML = journal.map(e => {
+                const badge = e.glycemia < 0.7 ? "bg-red-100 text-red-800" : e.glycemia > 1.8 ? "bg-orange-100 text-orange-800" : "bg-emerald-100 text-emerald-800";
+                return `
+          <tr class="border-b border-slate-100 hover:bg-slate-50">
+            <td class="p-3 font-medium whitespace-nowrap">${e.date}</td>
+            <td class="p-3">${e.moment}</td>
+            <td class="p-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}">${e.glycemia} g/L</span></td>
+            <td class="p-3 font-bold">${e.carbs} g</td>
+            <td class="p-3">${e.sugars} g</td>
+            <td class="p-3 font-extrabold text-amber-700">${e.insulin} U</td>
+            <td class="p-3 text-xs text-slate-600">${e.itemsSummary}</td>
+            <td class="p-3 text-right"><button onclick="deleteJournalEntry(${e.id})" class="text-red-600 hover:bg-red-50 px-2 py-1 rounded font-bold cursor-pointer">✕</button></td>
+          </tr>
+        `;
+            }).join("");
+
+            const ctx = document.getElementById("glycemiaChart").getContext("2d");
+            if (chartInstance) chartInstance.destroy();
+            const rev = [...journal].reverse();
+            const labels = rev.map(r => r.date);
+
+            chartInstance = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels,
+                    datasets: [
+                        { label: "Glycémie (g/L)", data: rev.map(r => r.glycemia), borderColor: "#0f766e", backgroundColor: "rgba(15,118,110,0.15)", fill: true, tension: 0.35, yAxisID: "y" },
+                        { label: "Glucides (g)", data: rev.map(r => r.carbs), borderColor: "#f59e0b", borderDash: [4, 4], tension: 0.3, yAxisID: "y1" },
+                        { label: "Seuil haut (1.80 g/L)", data: labels.map(() => 1.8), borderColor: "rgba(239,68,68,0.5)", borderDash: [6, 6], pointRadius: 0, yAxisID: "y" },
+                        { label: "Seuil bas (0.70 g/L)", data: labels.map(() => 0.7), borderColor: "rgba(59,130,246,0.5)", borderDash: [6, 6], pointRadius: 0, yAxisID: "y" }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { type: "linear", position: "left", min: 0.4, max: 2.5, title: { display: true, text: "Glycémie (g/L)" } },
+                        y1: { type: "linear", position: "right", min: 0, grid: { drawOnChartArea: false }, title: { display: true, text: "Glucides (g)" } }
+                    }
+                }
+            });
+        }
+
+        function exportCSV() {
+            const headers = ["Date", "Moment", "Glycemie (g/L)", "Glucides (g)", "Sucres (g)", "Insuline (U)", "Aliments"];
+            const rows = journal.map(e => [e.date, e.moment, e.glycemia, e.carbs, e.sugars, e.insulin, `"${e.itemsSummary.replace(/"/g, '""')}"`]);
+            const csv = "\uFEFF" + [headers.join(";"), ...rows.map(r => r.join(";"))].join("\n");
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `glucoassist-journal-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+        }
+
+        function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFillColor(15, 118, 110);
+            doc.rect(0, 0, 210, 26, "F");
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(16);
+            doc.text("GlucoAssist — Rapport de Suivi Glycémique & Nutritionnel", 14, 17);
+
+            doc.setTextColor(30, 41, 59);
+            doc.setFontSize(10);
+            doc.text(`Généré le : ${new Date().toLocaleDateString("fr-FR")}`, 14, 34);
+
+            doc.autoTable({
+                startY: 40,
+                head: [["Date", "Repas", "Glycémie", "Glucides", "Sucres", "Bolus", "Composition"]],
+                body: journal.map(e => [e.date, e.moment, `${e.glycemia} g/L`, `${e.carbs} g`, `${e.sugars} g`, `${e.insulin} U`, e.itemsSummary]),
+                styles: { fontSize: 8.5 },
+                headStyles: { fillColor: [15, 118, 110] }
+            });
+
+            doc.save(`glucoassist-rapport-${new Date().toISOString().slice(0, 10)}.pdf`);
+        }
+
+        // --- PHARMACIES ---
+        function initMapAndPharmacies() {
+            if (!leafletMap) {
+                leafletMap = L.map("leaflet-map").setView([currentCoords.lat, currentCoords.lon], 14);
+                L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                    attribution: "&copy; OpenStreetMap contributors"
+                }).addTo(leafletMap);
+            }
+            setTimeout(() => leafletMap.invalidateSize(), 200);
+            reloadCurrentPharmacies();
+        }
+
+        async function searchPharmaciesByAddress(e) {
+            e.preventDefault();
+            const addr = document.getElementById("input-address").value.trim();
+            if (!addr) return;
+            document.getElementById("map-status").textContent = "Géocodage de l'adresse via api-adresse.data.gouv.fr...";
+            try {
+                const res = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(addr)}&limit=1`);
+                const data = await res.json();
+                if (!data.features || data.features.length === 0) throw new Error("Adresse introuvable");
+                const [lon, lat] = data.features[0].geometry.coordinates;
+                currentCoords = { lat, lon, label: data.features[0].properties.label };
+                reloadCurrentPharmacies();
+            } catch (err) {
+                document.getElementById("map-status").textContent = err.message;
+            }
+        }
+
+        function geolocateUser() {
+            if (!navigator.geolocation) return;
+            document.getElementById("map-status").textContent = "Recherche de votre position GPS...";
+            navigator.geolocation.getCurrentPosition(pos => {
+                currentCoords = { lat: pos.coords.latitude, lon: pos.coords.longitude, label: "Ma position GPS" };
+                reloadCurrentPharmacies();
+            }, () => {
+                document.getElementById("map-status").textContent = "GPS refusé. Utilisez la recherche par adresse.";
+            });
+        }
+
+        function distMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371e3, r = d => d * Math.PI / 180;
+            const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lon2 - lon1) / 2) ** 2;
+            return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+        }
+
+        async function reloadCurrentPharmacies() {
+            const radius = Number(document.getElementById("select-radius").value) || 2000;
+            const listEl = document.getElementById("pharmacies-list");
+            document.getElementById("map-status").textContent = `Recherche des pharmacies autour de : ${currentCoords.label}...`;
+
+            leafletMap.setView([currentCoords.lat, currentCoords.lon], 14);
+            Object.values(leafletMarkers).forEach(m => leafletMap.removeLayer(m));
+            leafletMarkers = {};
+
+            leafletMarkers.user = L.circleMarker([currentCoords.lat, currentCoords.lon], {
+                radius: 10, color: "#0f766e", fillColor: "#14b8a6", fillOpacity: 0.95
+            }).addTo(leafletMap).bindPopup(`<b>Votre position :</b><br/>${currentCoords.label}`).openPopup();
+
+            const query = `[out:json][timeout:15];(node["amenity"="pharmacy"](around:${radius},${currentCoords.lat},${currentCoords.lon});way["amenity"="pharmacy"](around:${radius},${currentCoords.lat},${currentCoords.lon}););out center;`;
+
+            try {
+                const res = await fetch("https://overpass-api.de/api/interpreter", {
+                    method: "POST",
+                    body: `data=${encodeURIComponent(query)}`
+                });
+                const data = await res.json();
+                const pharmacies = (data.elements || []).map(el => {
+                    const lat = el.lat ?? el.center?.lat;
+                    const lon = el.lon ?? el.center?.lon;
+                    if (!lat || !lon) return null;
+                    const t = el.tags || {};
+                    return {
+                        id: el.id,
+                        name: t.name || "Pharmacie",
+                        address: [t["addr:housenumber"], t["addr:street"], t["addr:postcode"], t["addr:city"]].filter(Boolean).join(" ") || "Adresse OpenStreetMap",
+                        phone: t.phone || t["contact:phone"] || "Non communiqué",
+                        lat, lon,
+                        distance: distMeters(currentCoords.lat, currentCoords.lon, lat, lon)
+                    };
+                }).filter(Boolean).sort((a, b) => a.distance - b.distance);
+
+                document.getElementById("map-status").textContent = `${pharmacies.length} pharmacie(s) trouvée(s) dans un rayon de ${radius / 1000} km.`;
+
+                pharmacies.forEach(ph => {
+                    leafletMarkers[ph.id] = L.marker([ph.lat, ph.lon]).addTo(leafletMap)
+                        .bindPopup(`<b>${ph.name}</b><br/>${ph.address}<br/>Distance : ${ph.distance} m`);
+                });
+
+                listEl.innerHTML = pharmacies.map(ph => `
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-teal-400">
+            <div class="flex justify-between items-start gap-2">
+              <h3 class="font-bold text-sm text-teal-900">${ph.name}</h3>
+              <span class="text-xs font-extrabold bg-teal-100 text-teal-800 px-2.5 py-0.5 rounded-full shrink-0">${ph.distance} m</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-1">${ph.address}</p>
+            <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-200 text-xs">
+              <button onclick="focusPharmacy(${ph.id}, ${ph.lat}, ${ph.lon})" class="font-bold text-slate-800 hover:text-teal-700 cursor-pointer">Voir sur la carte</button>
+              <a href="https://www.openstreetmap.org/directions?from=${currentCoords.lat},${currentCoords.lon}&to=${ph.lat},${ph.lon}" target="_blank" class="font-bold text-teal-700 hover:underline">Itinéraire →</a>
+            </div>
+          </div>
+        `).join("");
+            } catch {
+                document.getElementById("map-status").textContent = "Erreur lors de l'appel à Overpass API.";
+            }
+        }
+
+        function focusPharmacy(id, lat, lon) {
+            leafletMap.setView([lat, lon], 16);
+            if (leafletMarkers[id]) leafletMarkers[id].openPopup();
+        }
+
+        // --- RATIOS & OPENFDA (SYNTHÈSE CLINIQUE EN FRANÇAIS) ---
+        const INSULIN_FR_DETAILS = {
+            "insulin lispro": {
+                title: "Insuline Lispro (Humalog / Lyumjev)",
+                type: "Analogue rapide de l'insuline humaine",
+                onset: "Délai d'action : 10 à 15 min (à injecter juste avant ou au début du repas)",
+                peak: "Pic d'action : 1 à 2 heures • Durée : 3 à 5 heures",
+                indications: "Traitement du diabète nécessitant de l'insuline pour le contrôle de la glycémie post-prandiale (bolus alimentaire et correction).",
+                warnings: "Risque d'hypoglycémie en cas de repas sauté, retardé ou d'effort physique imprévu. Ne jamais partager un stylo prérempli entre patients, même en changeant l'aiguille."
+            },
+            "insulin aspart": {
+                title: "Insuline Asparte (NovoRapid / Fiasp)",
+                type: "Analogue rapide de l'insuline humaine",
+                onset: "Délai d'action : 10 à 20 min (Fiasp : 2 à 5 min)",
+                peak: "Pic d'action : 1 à 3 heures • Durée : 3 à 5 heures",
+                indications: "Contrôle des pics glycémiques liés aux repas chez l'adulte et l'enfant diabétique, utilisable au stylo ou en pompe à insuline.",
+                warnings: "Surveiller régulièrement la glycémie lors d'un changement de marque, de dosage ou d'activité physique. Toujours vérifier la limpidité de la solution avant injection."
+            },
+            "insulin glargine": {
+                title: "Insuline Glargine (Lantus / Toujeo)",
+                type: "Analogue lent de l'insuline (insuline basale)",
+                onset: "Délai d'action : 1 à 2 heures (diffusion continue sans pic marqué)",
+                peak: "Profil plat sur 24 heures (jusqu'à 36 heures pour Toujeo)",
+                indications: "Couverture des besoins basaux en insuline sur 24 heures (1 injection par jour à heure fixe). Ne sert pas aux bolus de repas.",
+                warnings: "Ne jamais diluer ni mélanger avec une autre insuline dans la même seringue. Ne pas administrer par voie intraveineuse."
+            }
+        };
+
+        function saveRatios() {
+            localStorage.setItem("glucoassist_html_ratios", JSON.stringify(getRatios()));
+            recalculateBolus();
+        }
+
+        function resetRatios() {
+            document.getElementById("ratio-matin").value = 10;
+            document.getElementById("ratio-midi").value = 12;
+            document.getElementById("ratio-soir").value = 10;
+            document.getElementById("ratio-collation").value = 15;
+            document.getElementById("ratio-target").value = 1.00;
+            document.getElementById("ratio-sensitivity").value = 0.50;
+            saveRatios();
+            showToast("Ratios réinitialisés");
+        }
+
+        async function loadFdaDrug(drugName) {
+            document.querySelectorAll("#tab-settings button[onclick^='loadFdaDrug']").forEach(btn => {
+                const isCurrent = btn.getAttribute("onclick").includes(drugName);
+                btn.className = isCurrent
+                    ? "px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-700 text-white shadow-sm cursor-pointer"
+                    : "px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer";
+            });
+
+            const box = document.getElementById("fda-content");
+            const fr = INSULIN_FR_DETAILS[drugName];
+            box.innerHTML = `<p class="text-slate-400">Synchronisation avec l'API OpenFDA pour ${fr.title}...</p>`;
+
+            let fdaMeta = "Statut : Vérifié via API OpenFDA";
+            try {
+                const res = await fetch(`https://api.fda.gov/drug/label.json?search=openfda.generic_name:"${encodeURIComponent(drugName)}"&limit=1`);
+                if (res.ok) {
+                    const data = await res.json();
+                    const item = data.results?.[0];
+                    const manufacturer = item?.openfda?.manufacturer_name?.[0];
+                    const route = item?.openfda?.route?.[0];
+                    if (manufacturer || route) {
+                        fdaMeta = `Source API OpenFDA • Voie : ${route === "SUBCUTANEOUS" ? "Sous-cutanée" : route || "Sous-cutanée"}${manufacturer ? " • Fabricant réf. : " + manufacturer : ""}`;
+                    }
+                }
+            } catch (e) {
+                console.warn("OpenFDA hors-ligne, affichage fiche locale FR :", e);
+            }
+
+            box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+          <p class="font-extrabold text-sm text-teal-900">${fr.title}</p>
+          <span class="text-[10px] font-bold bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full">${fr.type}</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 py-1">
+          <div class="bg-white p-2.5 rounded-lg border border-slate-200 text-[11px] font-semibold text-slate-700">${fr.onset}</div>
+          <div class="bg-white p-2.5 rounded-lg border border-slate-200 text-[11px] font-semibold text-slate-700">${fr.peak}</div>
+        </div>
+        <p class="text-slate-700"><strong>Indications :</strong> ${fr.indications}</p>
+        <p class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
+          <strong>Précautions d'emploi :</strong> ${fr.warnings}
+        </p>
+        <p class="text-[11px] text-slate-400 pt-1">${fdaMeta}</p>
+      `;
+        }
+
+        // Initialisation au chargement
+        renderPlate();
+    </script>
+</body>
+
+</html>

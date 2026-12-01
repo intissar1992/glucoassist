@@ -1,0 +1,78 @@
+{
+    "meta": {
+        "projectName": "GlucoAssist Design System",
+        "version": "1.0.0",
+        "updatedAt": "2026-12-01",
+        "owners": "Intissar Mestiri"
+    },
+    "colors": {
+        "primitives": {
+            "primary": "#0F766E",
+            "secondary": "#0369A1",
+            "neutral": "#475569"
+        },
+        "semantic": {
+            "bg-canvas": {
+                "light": "#F8FAFC",
+                "dark": "#0B1120"
+            },
+            "bg-surface": {
+                "light": "#FFFFFF",
+                "dark": "#1E293B"
+            },
+            "bg-elevated": {
+                "light": "#F1F5F9",
+                "dark": "#334155"
+            },
+            "text-primary": {
+                "light": "#0F172A",
+                "dark": "#F8FAFC"
+            },
+            "text-secondary": {
+                "light": "#475569",
+                "dark": "#CBD5E1"
+            },
+            "border-subtle": {
+                "light": "#CBD5E1",
+                "dark": "#475569"
+            },
+            "border-strong": {
+                "light": "#0F766E",
+                "dark": "#2DD4BF"
+            },
+            "action-primary": {
+                "light": "#0F766E",
+                "dark": "#14B8A6"
+            },
+            "status-success": {
+                "light": "#15803D",
+                "dark": "#4ADE80"
+            },
+            "status-warning": {
+                "light": "#B45309",
+                "dark": "#FBBF24"
+            },
+            "status-danger": {
+                "light": "#B91C1C",
+                "dark": "#F87171"
+            },
+            "status-info": {
+                "light": "#0369A1",
+                "dark": "#38BDF8"
+            }
+        }
+    },
+    "typography": {
+        "fontHeading": "'Plus Jakarta Sans', sans-serif",
+        "fontBody": "'Inter', sans-serif",
+        "fontMono": "'JetBrains Mono', monospace",
+        "baseSizePx": 16,
+        "scaleRatio": "1.250"
+    },
+    "layout": {
+        "spaceUnitPx": 4,
+        "radiusSm": 6,
+        "radiusMd": 8,
+        "radiusLg": 12
+    }
+}
