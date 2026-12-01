@@ -1,41 +1,138 @@
-﻿/* Design Tokens — GlucoAssist (WCAG 2.2 AA) */
+/* =========================================================================
+ * GlucoAssist Design System — Tokens CSS (WCAG 2.2 AA)
+ * Exporté depuis Design System Studio
+ * ========================================================================= */
 :root {
-  /* Couleurs principales & surfaces */
-  --color-bg: #F8FAFC;
-  --color-surface: #FFFFFF;
-  --color-surface-dark: #0F172A;
-  --color-primary: #0F766E;
-  --color-primary-hover: #115E59;
-  --color-accent: #F59E0B;
-  --color-accent-text: #0F172A;
+    /* Typographies */
+    --ds-font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --ds-font-body: 'Inter', system-ui, -apple-system, sans-serif;
+    --ds-font-mono: 'JetBrains Mono', monospace;
 
-  /* Textes & bordures */
-  --color-text: #0F172A;
-  --color-text-muted: #475569;
-  --color-border: #CBD5E1;
-  --color-border-subtle: #E2E8F0;
+    /* Échelle typographique */
+    --ds-text-heading-xl-size: 1.95rem;
+    --ds-text-heading-lg-size: 1.56rem;
+    --ds-text-heading-md-size: 1.25rem;
+    --ds-text-heading-sm-size: 1.05rem;
+    --ds-text-body-lg-size: 1.125rem;
+    --ds-text-body-md-size: 1.00rem;
+    --ds-text-body-sm-size: 0.875rem;
+    --ds-text-caption-size: 0.75rem;
 
-  /* États métier */
-  --color-success: #047857;
-  --color-warning: #B45309;
-  --color-danger: #B91C1C;
+    /* Couleurs Sémantiques (Mode Clair) */
+    --ds-bg-canvas: #F8FAFC;
+    --ds-bg-surface: #FFFFFF;
+    --ds-bg-elevated: #F1F5F9;
+    --ds-text-primary: #0F172A;
+    --ds-text-secondary: #475569;
+    --ds-border-subtle: #CBD5E1;
+    --ds-border-strong: #0F766E;
+    --ds-action-primary: #0F766E;
+    --ds-action-primary-hover: #115E59;
+    --ds-on-action-primary: #FFFFFF;
 
-  /* Typographie */
-  --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.5rem;
-  --text-2xl: 2rem;
+    /* Statuts cliniques & alertes */
+    --ds-status-success: #15803D;
+    --ds-status-warning: #B45309;
+    --ds-status-danger: #B91C1C;
+    --ds-status-info: #0369A1;
 
-  /* Rayons & Espacements */
-  --radius-sm: 8px;
-  --radius-input: 12px;
-  --radius-card: 16px;
-  --radius-pill: 9999px;
-  --space-sm: 0.5rem;
-  --space-md: 1rem;
-  --space-lg: 1.5rem;
+    /* Espacements, Rayons & Ombres */
+    --ds-space-unit: 4px;
+    --ds-radius-sm: 6px;
+    --ds-radius-md: 8px;
+    --ds-radius-lg: 12px;
+
+    --ds-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --ds-shadow-sm: 0 2px 6px -1px rgba(15, 23, 42, 0.08);
+    --ds-shadow-md: 0 6px 16px -3px rgba(15, 23, 42, 0.12);
+    --ds-shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.15);
+
+    /* Transitions */
+    --ds-duration-fast: 150ms;
+    --ds-duration-normal: 250ms;
+    --ds-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Mode Sombre optionnel */
+[data-theme="dark"] {
+    --ds-bg-canvas: #0B1120;
+    --ds-bg-surface: #1E293B;
+    --ds-bg-elevated: #334155;
+    --ds-text-primary: #F8FAFC;
+    --ds-text-secondary: #CBD5E1;
+    --ds-border-subtle: #475569;
+    --ds-border-strong: #2DD4BF;
+    --ds-action-primary: #14B8A6;
+    --ds-action-primary-hover: #0D9488;
+    --ds-on-action-primary: #042F2E;
+}
+
+/* =========================================================================
+ * Composants de base (Boutons, Cartes, Champs, Badges)
+ * ========================================================================= */
+.ds-card {
+    background-color: var(--ds-bg-surface);
+    color: var(--ds-text-primary);
+    border: 1px solid var(--ds-border-subtle);
+    border-radius: var(--ds-radius-md);
+    padding: 20px;
+    box-shadow: var(--ds-shadow-sm);
+}
+
+.ds-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 16px;
+    font-family: var(--ds-font-body);
+    font-size: var(--ds-text-body-sm-size);
+    font-weight: 600;
+    border-radius: var(--ds-radius-md);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all var(--ds-duration-fast) var(--ds-ease-standard);
+}
+
+.ds-btn:focus-visible {
+    outline: 2px solid var(--ds-border-strong);
+    outline-offset: 2px;
+}
+
+.ds-btn-primary {
+    background-color: var(--ds-action-primary);
+    color: var(--ds-on-action-primary);
+}
+
+.ds-btn-primary:hover {
+    background-color: var(--ds-action-primary-hover);
+}
+
+.ds-btn-secondary {
+    background-color: var(--ds-bg-surface);
+    color: var(--ds-text-primary);
+    border-color: var(--ds-border-subtle);
+}
+
+.ds-btn-secondary:hover {
+    background-color: var(--ds-bg-elevated);
+}
+
+.ds-input {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 12px;
+    background-color: var(--ds-bg-surface);
+    color: var(--ds-text-primary);
+    border: 1px solid var(--ds-border-subtle);
+    border-radius: var(--ds-radius-sm);
+    font-family: var(--ds-font-body);
+    font-size: var(--ds-text-body-sm-size);
+}
+
+.ds-input:focus {
+    outline: none;
+    border-color: var(--ds-border-strong);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-action-primary) 20%, transparent);
 }
